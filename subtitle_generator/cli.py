@@ -5,13 +5,16 @@ import argparse
 import re
 import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 from . import __version__
 from .core import (
+    AUDIO_CODECS,
     Segment,
     collect_inputs,
     decode_audio,
+    extract_audio,
     format_timestamp,
     output_paths,
     render_srt,
@@ -50,6 +53,16 @@ def build_parser() -> argparse.ArgumentParser:
                         help="Names/terms Whisper should expect, e.g. character names")
     parser.add_argument("--max-chars", type=int, default=42,
                         help="Maximum characters per subtitle line (default: 42)")
+    parser.add_argument("--extract-audio", metavar="FMT", default=None, choices=sorted(AUDIO_CODECS),
+                        help="Also save the extracted 16 kHz mono audio beside the video: "
+                             "mp3, opus, m4a, or wav. Opus is smallest.")
+    parser.add_argument("--audio-only", action="store_true",
+                        help="Only convert to audio (default mp3), skip transcription entirely")
+    parser.add_argument("--audio-bitrate", default=None,
+                        help="Bitrate for extracted audio, e.g. 24k (default: 24k opus, 32k mp3/m4a)")
+    parser.add_argument("--low-memory", action="store_true",
+                        help="Transcribe from a temporary small opus file instead of holding "
+                             "the whole decoded audio in RAM. Best for long videos on weak PCs.")
     parser.add_argument("--overwrite", action="store_true",
                         help="Regenerate subtitles that already exist (default: skip)")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
@@ -88,10 +101,23 @@ def load_model(name: str, device: str):
     return WhisperModel(name, device=device, compute_type=compute)
 
 
-def transcribe(model, source: Path, language: str, prompt: str | None) -> tuple[list[Segment], str]:
+def transcribe(model, source: Path, language: str, prompt: str | None,
+               low_memory: bool = False) -> tuple[list[Segment], str]:
+    if low_memory:
+        # Whisper streams the small opus file itself, so RAM stays flat
+        # no matter how long the video is.
+        with tempfile.TemporaryDirectory(prefix="subtitle-generator-") as tmp:
+            small = extract_audio(source, Path(tmp) / "audio.opus", "opus")
+            size_mb = small.stat().st_size / 1_000_000
+            print(f"  {source.name}: extracted {size_mb:.1f} MB opus, transcribing (low-memory)...", flush=True)
+            return _transcribe_audio(model, str(small), language, prompt)
     audio = decode_audio(source)
     duration = len(audio) / 16000
     print(f"  {source.name}: {duration:.0f}s of audio, transcribing...", flush=True)
+    return _transcribe_audio(model, audio, language, prompt)
+
+
+def _transcribe_audio(model, audio, language: str, prompt: str | None) -> tuple[list[Segment], str]:
     segments, info = model.transcribe(
         audio,
         language=None if language == "auto" else language,
@@ -151,6 +177,22 @@ def main(argv: list[str] | None = None) -> int:
     if not inputs:
         sys.exit("No media files found in the given inputs.")
 
+    audio_format = args.extract_audio or ("mp3" if args.audio_only else None)
+    if args.audio_only:
+        failures = 0
+        for source in inputs:
+            dest = (args.output_dir or source.parent) / f"{source.stem}.{audio_format}"
+            if dest.exists() and not args.overwrite:
+                print(f"Skipping {source.name} ({dest.name} already exists, use --overwrite to redo)")
+                continue
+            try:
+                extract_audio(source, dest, audio_format, args.audio_bitrate)
+                print(f"{source.name} -> {dest} ({dest.stat().st_size / 1_000_000:.1f} MB)")
+            except Exception as error:
+                failures += 1
+                print(f"FAILED {source.name}: {error}", file=sys.stderr)
+        return 1 if failures else 0
+
     # Decide what actually needs work before loading the model, so a fully
     # subtitled folder exits instantly instead of downloading weights.
     jobs = []
@@ -168,7 +210,13 @@ def main(argv: list[str] | None = None) -> int:
     failures = 0
     for source, paths in jobs:
         try:
-            segments, detected = transcribe(model, source, args.language, args.prompt)
+            if audio_format:
+                dest = (args.output_dir or source.parent) / f"{source.stem}.{audio_format}"
+                if args.overwrite or not dest.exists():
+                    extract_audio(source, dest, audio_format, args.audio_bitrate)
+                    print(f"  extracted audio: {dest} ({dest.stat().st_size / 1_000_000:.1f} MB)")
+            segments, detected = transcribe(model, source, args.language, args.prompt,
+                                            low_memory=args.low_memory)
             if not segments:
                 print(f"  {source.name}: no speech detected, nothing written")
                 continue
