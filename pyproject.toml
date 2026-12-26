@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "video-subtitle-generator"
-version = "0.1.0"
+version = "0.2.0"
 description = "Generate subtitles for videos that don't have any, using Whisper locally. No uploads, no API keys."
 readme = "README.md"
 requires-python = ">=3.10"
