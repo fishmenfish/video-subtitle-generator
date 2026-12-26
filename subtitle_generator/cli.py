@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -37,9 +38,10 @@ def build_parser() -> argparse.ArgumentParser:
                              "(default: small, a good CPU balance)")
     parser.add_argument("-l", "--language", default="auto",
                         help="Spoken language code, e.g. en, id, ja (default: auto-detect)")
-    parser.add_argument("--translate-to", metavar="LANG", default=None,
-                        help="Also translate subtitles to this language, e.g. id. "
-                             "Requires the optional 'translate' extra.")
+    parser.add_argument("--translate-to", metavar="LANGS", default=None,
+                        help="Also translate subtitles to these languages, comma-separated, "
+                             "e.g. id,ja,es,ko,zh-CN. Any language code the translation "
+                             "service supports. Requires the optional 'translate' extra.")
     parser.add_argument("-f", "--formats", default="srt,txt",
                         help="Comma-separated output formats: srt, vtt, txt (default: srt,txt)")
     parser.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda"],
@@ -52,6 +54,22 @@ def build_parser() -> argparse.ArgumentParser:
                         help="Regenerate subtitles that already exist (default: skip)")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     return parser
+
+
+def parse_languages(raw: str | None) -> list[str]:
+    """Parse a comma-separated language list like 'id, ja, zh-CN'."""
+    if not raw:
+        return []
+    languages = []
+    for part in raw.split(","):
+        code = part.strip()
+        if not code:
+            continue
+        if not re.fullmatch(r"[a-z]{2,3}(-[A-Za-z]{2,4})?", code):
+            sys.exit(f"Invalid language code: {code!r}. Use codes like id, en, ja, es, zh-CN.")
+        if code not in languages:
+            languages.append(code)
+    return languages
 
 
 def load_model(name: str, device: str):
@@ -158,10 +176,12 @@ def main(argv: list[str] | None = None) -> int:
                 # Rename outputs with the detected language, e.g. Movie.en.srt
                 paths = output_paths(source, args.output_dir, detected, formats)
             write_outputs(segments, paths, args.max_chars)
-            if args.translate_to and args.translate_to != detected:
-                print(f"  translating to {args.translate_to}...", flush=True)
-                translated = translate_segments(segments, args.translate_to)
-                write_outputs(translated, output_paths(source, args.output_dir, args.translate_to, formats), args.max_chars)
+            for target in parse_languages(args.translate_to):
+                if target == detected:
+                    continue
+                print(f"  translating to {target}...", flush=True)
+                translated = translate_segments(segments, target)
+                write_outputs(translated, output_paths(source, args.output_dir, target, formats), args.max_chars)
             print(f"  done: {len(segments)} subtitle lines ({detected})")
         except Exception as error:
             failures += 1
