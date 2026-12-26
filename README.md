@@ -1,5 +1,7 @@
 <div align="center">
 
+![Video Subtitle Generator](docs/assets/banner.svg)
+
 # Video Subtitle Generator
 
 **No subtitles online? Make your own. Locally, for free, in minutes.**
@@ -74,6 +76,8 @@ subtitle-generator "long episode.ts" --extract-audio opus --low-memory
 
 Run `subtitle-generator --help` for every option.
 
+![Terminal example](docs/assets/terminal.svg)
+
 ## Choosing a model
 
 | Model | Size | Speed on CPU | Quality |
@@ -108,6 +112,8 @@ Whisper only listens at 16 kHz mono, so the video track and stereo hi-fi audio a
 - `--low-memory` transcribes from a temporary opus file that Whisper streams itself, instead of holding the whole decoded audio in RAM. On a 3-hour video that is the difference between roughly 700 MB of RAM and almost none. Recommended for weak PCs and long files.
 
 ## How it works
+
+![How it works](docs/assets/workflow.svg)
 
 1. ffmpeg decodes the audio track to 16 kHz mono, whatever the container.
 2. faster-whisper transcribes it with voice-activity detection, so music and silence don't become fake dialogue.
