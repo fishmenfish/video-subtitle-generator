@@ -1,6 +1,7 @@
 import unittest
 from pathlib import Path
 
+from subtitle_generator.cli import parse_languages
 from subtitle_generator.core import (
     Segment,
     clean_segments,
@@ -69,3 +70,12 @@ class PathTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LanguageTests(unittest.TestCase):
+    def test_parse_multiple_languages(self):
+        self.assertEqual(parse_languages("id, ja,es, zh-CN"), ["id", "ja", "es", "zh-CN"])
+
+    def test_parse_dedupes_and_empty(self):
+        self.assertEqual(parse_languages("id,id"), ["id"])
+        self.assertEqual(parse_languages(None), [])
