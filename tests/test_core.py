@@ -4,6 +4,7 @@ from pathlib import Path
 from subtitle_generator.cli import parse_languages
 from subtitle_generator.core import (
     Segment,
+    audio_command,
     clean_segments,
     collect_inputs,
     format_timestamp,
@@ -79,3 +80,20 @@ class LanguageTests(unittest.TestCase):
     def test_parse_dedupes_and_empty(self):
         self.assertEqual(parse_languages("id,id"), ["id"])
         self.assertEqual(parse_languages(None), [])
+
+
+class AudioTests(unittest.TestCase):
+    def test_opus_command_is_small_and_mono(self):
+        cmd = audio_command(Path("movie.mkv"), Path("movie.opus"), "opus")
+        self.assertIn("libopus", cmd)
+        self.assertIn("16000", cmd)
+        self.assertIn("24k", cmd)
+        self.assertIn("-vn", cmd)
+
+    def test_mp3_and_wav_codecs(self):
+        self.assertIn("libmp3lame", audio_command(Path("a.mp4"), Path("a.mp3"), "mp3"))
+        self.assertNotIn("-b:a", audio_command(Path("a.mp4"), Path("a.wav"), "wav"))
+
+    def test_unknown_format_rejected(self):
+        with self.assertRaises(ValueError):
+            audio_command(Path("a.mp4"), Path("a.flac"), "flac")
