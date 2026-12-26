@@ -1,0 +1,114 @@
+<div align="center">
+
+# Video Subtitle Generator
+
+**No subtitles online? Make your own. Locally, for free, in minutes.**
+
+[![Version](https://img.shields.io/badge/version-0.1.0-244b36?style=flat-square)](pyproject.toml)
+[![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?style=flat-square)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
+[![Whisper](https://img.shields.io/badge/powered%20by-faster--whisper-000000?style=flat-square)](https://github.com/SYSTRAN/faster-whisper)
+
+[Install](#install) · [Usage](#usage) · [Models](#choosing-a-model) · [Translation](#translation) · [FAQ](#faq)
+
+</div>
+
+---
+
+Point it at a video, get a `.srt` subtitle file and a timestamped transcript next to it. Transcription runs **entirely on your machine** with [faster-whisper](https://github.com/SYSTRAN/faster-whisper) — no uploads, no API keys, no per-minute billing. Born from subtitling a TV episode that had no subtitles anywhere on the internet.
+
+## Features
+
+- **Batch mode** — files, folders, or whole season directories with `--recursive`
+- **Resume-friendly** — videos that already have subtitles are skipped automatically
+- **SRT, VTT, and transcript** output, named `Movie.en.srt` so players pick them up automatically
+- **Auto language detection**, or pin it with `--language`
+- **Optional translation** — generate Indonesian (or any language) subtitles in the same run
+- **Name hints** — `--prompt` tells Whisper the character and place names to expect
+- **CPU-friendly** — int8 inference runs fine without a GPU; CUDA is used automatically when present
+- **Handles odd containers** — audio is decoded through ffmpeg, so `.ts` recordings and friends just work
+
+## Install
+
+You need Python 3.10+ and [ffmpeg](https://ffmpeg.org/download.html) on your PATH.
+
+```bash
+git clone https://github.com/fishmenfish/video-subtitle-generator.git
+cd video-subtitle-generator
+pip install .
+```
+
+For translation support:
+
+```bash
+pip install ".[translate]"
+```
+
+## Usage
+
+```bash
+# One video, subtitles written beside it
+subtitle-generator "Whale Wars S1-E1.ts"
+
+# A whole season folder, recursively
+subtitle-generator "D:/Shows/Whale Wars" --recursive
+
+# Pin the language, use a bigger model, also make Indonesian subtitles
+subtitle-generator episode.mkv --language en --model medium --translate-to id
+
+# Hint the names Whisper will hear
+subtitle-generator episode.mkv --prompt "Sea Shepherd, Paul Watson, Nisshin Maru, Antarctica"
+
+# All three formats into a specific folder
+subtitle-generator movie.mp4 --formats srt,vtt,txt --output-dir subtitles/
+```
+
+Run `subtitle-generator --help` for every option.
+
+## Choosing a model
+
+| Model | Size | Speed on CPU | Quality |
+| --- | --- | --- | --- |
+| `tiny` | 75 MB | Very fast | Rough draft |
+| `base` | 145 MB | Fast | Watchable |
+| `small` | 480 MB | Moderate | **Default. Good balance** |
+| `medium` | 1.5 GB | Slow | Noticeably better names/accents |
+| `large-v3` | 3 GB | Very slow | Best; bring a GPU |
+
+Models download once on first use and are cached afterwards. A 43-minute episode takes roughly 5–10 minutes with `small` on a typical desktop CPU.
+
+## Translation
+
+`--translate-to id` writes an additional subtitle file in the target language (`Movie.id.srt`) using the optional `deep-translator` extra. The original-language subtitles are always kept. Note that translation sends subtitle *text* (not your video) to the translation service; skip the flag if you want everything fully offline.
+
+## How it works
+
+1. ffmpeg decodes the audio track to 16 kHz mono, whatever the container.
+2. faster-whisper transcribes it with voice-activity detection, so music and silence don't become fake dialogue.
+3. Cues are cleaned, wrapped to two readable lines, and written as SRT/VTT plus a timestamped transcript.
+
+## FAQ
+
+**Does it work offline?**
+Yes, after the one-time model download. The only online feature is optional translation.
+
+**My subtitles drift out of sync.**
+That usually means the source audio starts with an offset. Shift the `.srt` with any subtitle editor, or check whether the file has multiple audio tracks — ffmpeg picks the first one.
+
+**Can it subtitle a live stream?**
+No, it works on files. Record first, subtitle after.
+
+**Which languages are supported?**
+Everything Whisper supports — around 100 languages, including Indonesian, Japanese, and Korean.
+
+## Development
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+The formatting core has no Whisper dependency, so tests run anywhere in milliseconds.
+
+## License
+
+[MIT](LICENSE)
