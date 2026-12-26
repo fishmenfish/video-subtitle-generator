@@ -4,7 +4,7 @@
 
 **No subtitles online? Make your own. Locally, for free, in minutes.**
 
-[![Version](https://img.shields.io/badge/version-0.1.0-244b36?style=flat-square)](pyproject.toml)
+[![Version](https://img.shields.io/badge/version-0.2.0-244b36?style=flat-square)](pyproject.toml)
 [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?style=flat-square)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 [![Whisper](https://img.shields.io/badge/powered%20by-faster--whisper-000000?style=flat-square)](https://github.com/SYSTRAN/faster-whisper)
@@ -23,7 +23,7 @@ Point it at a video, get a `.srt` subtitle file and a timestamped transcript nex
 - **Resume-friendly** — videos that already have subtitles are skipped automatically
 - **SRT, VTT, and transcript** output, named `Movie.en.srt` so players pick them up automatically
 - **Auto language detection**, or pin it with `--language`
-- **Optional translation** — generate Indonesian (or any language) subtitles in the same run
+- **Optional translation to many languages at once** — Indonesian, Japanese, Spanish, Korean, Chinese, and 100+ more, in a single run
 - **Name hints** — `--prompt` tells Whisper the character and place names to expect
 - **CPU-friendly** — int8 inference runs fine without a GPU; CUDA is used automatically when present
 - **Handles odd containers** — audio is decoded through ffmpeg, so `.ts` recordings and friends just work
@@ -53,8 +53,8 @@ subtitle-generator "Whale Wars S1-E1.ts"
 # A whole season folder, recursively
 subtitle-generator "D:/Shows/Whale Wars" --recursive
 
-# Pin the language, use a bigger model, also make Indonesian subtitles
-subtitle-generator episode.mkv --language en --model medium --translate-to id
+# Pin the language, use a bigger model, also make Indonesian + Japanese + Spanish subtitles
+subtitle-generator episode.mkv --language en --model medium --translate-to id,ja,es
 
 # Hint the names Whisper will hear
 subtitle-generator episode.mkv --prompt "Sea Shepherd, Paul Watson, Nisshin Maru, Antarctica"
@@ -79,7 +79,17 @@ Models download once on first use and are cached afterwards. A 43-minute episode
 
 ## Translation
 
-`--translate-to id` writes an additional subtitle file in the target language (`Movie.id.srt`) using the optional `deep-translator` extra. The original-language subtitles are always kept. Note that translation sends subtitle *text* (not your video) to the translation service; skip the flag if you want everything fully offline.
+`--translate-to` takes one language code or a comma-separated list, and writes an extra subtitle file per language (`Movie.id.srt`, `Movie.ja.srt`, ...) using the optional `deep-translator` extra. The original-language subtitles are always kept.
+
+```bash
+subtitle-generator movie.mkv --translate-to id          # Indonesian
+subtitle-generator movie.mkv --translate-to ja,ko,zh-CN # Japanese, Korean, Chinese
+subtitle-generator movie.mkv --translate-to es,pt,fr,de # Spanish, Portuguese, French, German
+```
+
+Common codes: `id` Indonesian, `en` English, `ja` Japanese, `ko` Korean, `zh-CN` Chinese (Simplified), `zh-TW` Chinese (Traditional), `es` Spanish, `pt` Portuguese, `fr` French, `de` German, `ar` Arabic, `hi` Hindi, `th` Thai, `vi` Vietnamese, `ms` Malay, `tl` Filipino. Any other code the translation service supports works too.
+
+Note that translation sends subtitle *text* (not your video) to the translation service; skip the flag if you want everything fully offline.
 
 ## How it works
 
