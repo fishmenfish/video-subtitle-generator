@@ -131,3 +131,38 @@ def decode_audio(path: Path):
         tail = result.stderr.decode("utf-8", "replace").strip().splitlines()
         raise RuntimeError(f"ffmpeg could not decode {path.name}: {tail[-1] if tail else 'unknown error'}")
     return np.frombuffer(result.stdout, dtype=np.float32).copy()
+
+
+AUDIO_CODECS = {
+    "mp3": ("libmp3lame", "32k"),
+    "opus": ("libopus", "24k"),
+    "m4a": ("aac", "32k"),
+    "wav": ("pcm_s16le", None),
+}
+
+
+def audio_command(source: Path, dest: Path, fmt: str, bitrate: str | None = None) -> list[str]:
+    """Build the ffmpeg command that extracts small 16 kHz mono audio.
+
+    Whisper only ever listens at 16 kHz mono, so anything above that is
+    wasted bytes: a 1.2 GB episode becomes roughly 8 MB of opus.
+    """
+    if fmt not in AUDIO_CODECS:
+        raise ValueError(f"Unsupported audio format: {fmt}. Choose from {', '.join(AUDIO_CODECS)}.")
+    codec, default_bitrate = AUDIO_CODECS[fmt]
+    command = ["ffmpeg", "-v", "error", "-y", "-i", str(source),
+               "-vn", "-ac", "1", "-ar", "16000", "-c:a", codec]
+    chosen = bitrate or default_bitrate
+    if chosen:
+        command += ["-b:a", chosen]
+    command.append(str(dest))
+    return command
+
+
+def extract_audio(source: Path, dest: Path, fmt: str, bitrate: str | None = None) -> Path:
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    result = subprocess.run(audio_command(source, dest, fmt, bitrate), capture_output=True)
+    if result.returncode != 0:
+        tail = result.stderr.decode("utf-8", "replace").strip().splitlines()
+        raise RuntimeError(f"ffmpeg could not extract audio from {source.name}: {tail[-1] if tail else 'unknown error'}")
+    return dest
