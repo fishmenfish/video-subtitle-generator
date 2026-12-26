@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="470" viewBox="0 0 1280 470" role="img" aria-label="Terminal example">
+  <rect width="1280" height="470" rx="22" fill="#101711"/>
+  <circle cx="42" cy="40" r="10" fill="#e06c5b"/><circle cx="76" cy="40" r="10" fill="#e3b341"/><circle cx="110" cy="40" r="10" fill="#7fb069"/>
+  <text x="640" y="48" font-family="Segoe UI, Arial, sans-serif" font-size="19" fill="#9aa79b" text-anchor="middle">subtitle-generator</text>
+  <g font-family="Consolas, monospace" font-size="21"><text x="42" y="104" fill="#e9f2df">$ subtitle-generator "Whale Wars S1-E1.ts" --translate-to id,ja --low-memory</text><text x="42" y="140" fill="#9aa79b">Loading Whisper model 'small' on cpu (first run downloads it)...</text><text x="42" y="176" fill="#ffffff">  Whale Wars S1-E1.ts: extracted 7.8 MB opus, transcribing (low-memory)...</text><text x="42" y="212" fill="#9aa79b">  ...750 lines, up to 00:42:49,120</text><text x="42" y="248" fill="#9fd08a">  wrote Whale Wars S1-E1.en.srt</text><text x="42" y="284" fill="#9fd08a">  wrote Whale Wars S1-E1.en.txt</text><text x="42" y="320" fill="#9fd08a">  translating to id...  wrote Whale Wars S1-E1.id.srt</text><text x="42" y="356" fill="#9fd08a">  translating to ja...  wrote Whale Wars S1-E1.ja.srt</text><text x="42" y="392" fill="#ffffff">  done: 752 subtitle lines (en)</text></g>
+</svg>
