@@ -4,7 +4,7 @@
 
 **No subtitles online? Make your own. Locally, for free, in minutes.**
 
-[![Version](https://img.shields.io/badge/version-0.2.0-244b36?style=flat-square)](pyproject.toml)
+[![Version](https://img.shields.io/badge/version-0.3.0-244b36?style=flat-square)](pyproject.toml)
 [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?style=flat-square)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 [![Whisper](https://img.shields.io/badge/powered%20by-faster--whisper-000000?style=flat-square)](https://github.com/SYSTRAN/faster-whisper)
@@ -26,6 +26,8 @@ Point it at a video, get a `.srt` subtitle file and a timestamped transcript nex
 - **Optional translation to many languages at once** — Indonesian, Japanese, Spanish, Korean, Chinese, and 100+ more, in a single run
 - **Name hints** — `--prompt` tells Whisper the character and place names to expect
 - **CPU-friendly** — int8 inference runs fine without a GPU; CUDA is used automatically when present
+- **Lightweight by design** — only the audio track is ever read, downmixed to 16 kHz mono; `--low-memory` transcribes from a tiny temporary opus file so RAM stays flat on long videos
+- **Audio extraction** — convert MP4/MKV/TS and friends to small MP3, Opus, M4A, or WAV, with or without transcription
 - **Handles odd containers** — audio is decoded through ffmpeg, so `.ts` recordings and friends just work
 
 ## Install
@@ -61,6 +63,13 @@ subtitle-generator episode.mkv --prompt "Sea Shepherd, Paul Watson, Nisshin Maru
 
 # All three formats into a specific folder
 subtitle-generator movie.mp4 --formats srt,vtt,txt --output-dir subtitles/
+
+# Just convert video to small audio, no transcription
+subtitle-generator movie.mkv --audio-only                    # Movie.mp3
+subtitle-generator movie.mkv --audio-only --extract-audio opus   # smallest
+
+# Subtitles + keep the extracted audio, low-memory mode for long videos
+subtitle-generator "long episode.ts" --extract-audio opus --low-memory
 ```
 
 Run `subtitle-generator --help` for every option.
@@ -90,6 +99,13 @@ subtitle-generator movie.mkv --translate-to es,pt,fr,de # Spanish, Portuguese, F
 Common codes: `id` Indonesian, `en` English, `ja` Japanese, `ko` Korean, `zh-CN` Chinese (Simplified), `zh-TW` Chinese (Traditional), `es` Spanish, `pt` Portuguese, `fr` French, `de` German, `ar` Arabic, `hi` Hindi, `th` Thai, `vi` Vietnamese, `ms` Malay, `tl` Filipino. Any other code the translation service supports works too.
 
 Note that translation sends subtitle *text* (not your video) to the translation service; skip the flag if you want everything fully offline.
+
+## Lightweight mode
+
+Whisper only listens at 16 kHz mono, so the video track and stereo hi-fi audio are pure waste. A 1.2 GB episode shrinks to about **8 MB of opus** or 10 MB of MP3. Two flags use that:
+
+- `--extract-audio opus|mp3|m4a|wav` saves that small audio file beside the video (add `--audio-only` to skip transcription and use it as a plain converter).
+- `--low-memory` transcribes from a temporary opus file that Whisper streams itself, instead of holding the whole decoded audio in RAM. On a 3-hour video that is the difference between roughly 700 MB of RAM and almost none. Recommended for weak PCs and long files.
 
 ## How it works
 
