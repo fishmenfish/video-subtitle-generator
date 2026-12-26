@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+dist/
+build/
+*.egg-info/
+.pytest_cache/
+# Media and generated subtitles stay out of the repo
+*.mp4
+*.mkv
+*.ts
+*.mp3
+*.srt
+*.vtt
+output/
