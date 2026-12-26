@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "video-subtitle-generator"
+version = "0.1.0"
+description = "Generate subtitles for videos that don't have any, using Whisper locally. No uploads, no API keys."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "fishmenfish" }]
+keywords = ["subtitles", "whisper", "transcription", "srt", "video"]
+classifiers = [
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Topic :: Multimedia :: Video",
+]
+dependencies = [
+    "faster-whisper>=1.0",
+    "numpy",
+]
+
+[project.optional-dependencies]
+translate = ["deep-translator>=1.11"]
+
+[project.scripts]
+subtitle-generator = "subtitle_generator.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/fishmenfish/video-subtitle-generator"
+Issues = "https://github.com/fishmenfish/video-subtitle-generator/issues"
+
+[tool.setuptools]
+packages = ["subtitle_generator"]
